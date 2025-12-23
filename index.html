@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>🎄 Chris Mom & Chris Child</title>
+  <meta charset="UTF-8">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: Arial;
+      background: #fff3e0;
+      text-align: center;
+      padding: 20px;
+    }
+    input, textarea {
+      margin: 5px;
+      padding: 8px;
+      width: 220px;
+    }
+    button {
+      padding: 10px;
+      margin: 8px;
+      background: #b71c1c;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    .player {
+      background: #2e7d32;
+      color: white;
+      padding: 8px;
+      margin: 6px auto;
+      width: 260px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎁 Chris Mom & Chris Child 🎄</h1>
+
+<h3>Add Player (Admin)</h3>
+<input id="name" placeholder="Name"><br>
+<input id="nick" placeholder="Nickname"><br>
+<textarea id="desc" placeholder="Description"></textarea><br>
+<button onclick="addPlayer()">Add Player</button>
+<button onclick="assign()">Assign</button>
+
+<h3>Players</h3>
+<div id="list"></div>
+
+<script>
+  // 🔥 PASTE YOUR FIREBASE CONFIG HERE
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  function addPlayer() {
+    db.collection("players").add({
+      name: name.value,
+      nick: nick.value,
+      desc: desc.value,
+      child: null
+    });
+    name.value = nick.value = desc.value = "";
+  }
+
+  async function assign() {
+    const snap = await db.collection("players").get();
+    let players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    let shuffled = [...players];
+
+    do {
+      shuffled.sort(() => Math.random() - 0.5);
+    } while (shuffled.some((p, i) => p.id === players[i].id));
+
+    players.forEach((p, i) => {
+      db.collection("players").doc(p.id).update({
+        child: shuffled[i]
+      });
+    });
+
+    alert("🎄 Assigned successfully!");
+  }
+
+  db.collection("players").onSnapshot(snap => {
+    list.innerHTML = "";
+    snap.forEach(doc => {
+      const p = doc.data();
+      const div = document.createElement("div");
+      div.className = "player";
+      div.innerText = p.name;
+      div.onclick = () => {
+        if (!p.child) {
+          alert("Assignment not done yet!");
+        } else {
+          alert(
+            `🎁 Your Chris Child:\n\n` +
+            `Name: ${p.child.name}\n` +
+            `Nickname: ${p.child.nick}\n` +
+            `About: ${p.child.desc}`
+          );
+        }
+      };
+      list.appendChild(div);
+    });
+  });
+</script>
+
+</body>
+</html>
